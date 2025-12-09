@@ -1,5 +1,16 @@
 # README
 
+Useful links:
+===============================================
+- App link: [https://dearme-csce606-proj3-group4-b2d840378be5.herokuapp.com/
+](https://dearme-csce606-proj3-group4-b2d840378be5.herokuapp.com/)
+- Sprint 1 Documentation (involves burndown): [https://tamu.slack.com/docs/T03GDG6CE/F09SWQNJ8P2](https://tamu.slack.com/docs/T03GDG6CE/F09SWQNJ8P2)
+- Sprint 2 Documentation (involves burndown): [https://tamu.slack.com/docs/T03GDG6CE/F0A29DB8GTY](https://tamu.slack.com/docs/T03GDG6CE/F0A29DB8GTY)
+- Daily Standup Notes: [https://tamu.slack.com/docs/T03GDG6CE/F09S2FUM4TU](https://tamu.slack.com/docs/T03GDG6CE/F09S2FUM4TU)
+- [User Guide](docs/User_Guide.pdf)
+- [User Story (Backlog) List](docs/User_Stories.pdf)
+- Technical documentation: This README !
+
 Project 3 Group 4 - DearMe
 ===============================================
 
@@ -561,7 +572,277 @@ Configuring AWS S3 for Production File Storage
 
 
 This completes the production deployment steps: generating the encryption key, deploying to Heroku, configuring AWS S3, and verifying the application in a production environment.
-* * * * *
+
+
+Database Diagram
+==============================================
+![Database Diagram](docs/diagrams/database_diagram.png)
+
+System Diagram
+==============================================
+![System Diagram](docs/diagrams/system_diagram.png)
+
+Architecture Decision Records (ADRs)
+===============================================
+
+## ADR 1 - Integrating Google OAuth 2.0 for user authentication
+
+### Context
+
+For user sign in functionality, we needed authentication that
+was secure and easy to implement.
+
+### Decision
+
+We used Google OAuth 2.0 via omniauth rails gem for user authentication
+
+### Consequences
+
+- Advantage: Secure authentication
+- Advantage: Easy to integrate with a rails app
+- Downside: Only users having a google account could use the app
+
+## ADR 2 - Integrating AWS for file storage
+
+### Context
+
+For attaching media files to a post, we needed the capability
+to store files provided to our rails app.
+
+### Decision
+
+We used Rails ActiveStorage (interfaces smoothly with various cloud providers
+like AWS S3) to handle files in our rails app
+
+### Consequences
+
+- Advantage: Standard rails feature, hence is well documented and easy to use.
+- Advantage: Can seamlessly switch cloud provider just by changing configuration
+without change in code
+
+## ADR 3 - Generation of feed share token
+
+### Context
+
+For user feed share functionality, we needed to generate a link
+that was unique to a user and cannot be determined unless the
+user himself provides it to someone.
+
+### Decision
+
+We used an end point with a token that was generated using the user's
+unique id and a time which indicated when the token would expire.
+
+This token was generated using Rails ActiveSupport::MessageEncryptor
+along with a secret key specific to our app which made the tokens
+private (and not easily decipherable unless someone gains access to
+our app's private key)
+
+### Consequences
+
+- Advantage: Secure feed sharing
+- Advantage: Each token was unique per user and expired after a fixed time so
+that a new one gets generated periodically (helpful in case the old token gets compromised due to some unforeseen reason)
+
+Postmortem
+==============================================
+
+## Issue 1: Heroku deployment failures
+
+**Date:** 12-04-2025
+**Status:** Resolved
+**Affected Areas:** Buttons that require user confirmation before action
+
+### Summary
+
+When our Rails 8 app was deployed to Heroku, we encountered
+failures such as `solid_cable` table not defined (similar
+errors for `solid_queue` and `cache`)
+
+### Impact
+
+We weren't abe to deploy our app and observe its behaviour in
+production environments
+
+### Root Cause
+
+The rails version 8 assumes that the developer has configured:
+
+- Cable (Websocket support)
+- Cache
+- Solid Queue (database based backend for ActiveJob)
+
+### Resolution
+
+We hadn't configured them and we don't even use them, so configuration
+settings related to these three things had to be disabled/commented away
+(See https://community.render.com/t/the-cable-database-is-not-configured-for-the-production-environment/26726)
+
+## Issue 2: Javascript popups didn't work with data[:confirm]
+
+**Date:** 11-25-2025
+**Status:** Resolved
+**Affected Areas:** Buttons that require user confirmation before action
+
+### Summary
+
+Dangerous buttons such as Delete (or logout) which should ask
+for user confirmation before action did not lead to the usual
+confimration popup (allowed Yes/Cancel choice) when the standard code
+such as follows was used:
+
+```
+<%= button_to 'Logout',
+              logout_path,
+              method: :delete,
+              data: {
+                confirm: 'Are you sure you want to delete this item?'
+              },
+              class: 'btn btn-danger' %>
+```
+
+### Impact
+
+No confirmation popups before performing dangerous actions which
+is unexpected/startling for users using the web app. (Generally
+we have become used to being asked for confirmation before performing
+dangerous actions and absence of that feels odd)
+
+### Root Cause
+
+On rails 7+, `data[:confirm]` does not work. (See https://github.com/heartcombo/devise/issues/5448)
+
+### Resolution
+
+Use turbo confirm instead as follows:
+
+```
+<%= button_to "Log out",
+              logout_path,
+              method: :delete,
+              class: "btn btn-danger",
+              form: {
+                data: {
+                  turbo_confirm: "Are you sure you want to log out?"
+                }
+              } %>
+```
+
+Debug Pointers
+===============================================
+
+Below are several common issues that occur during setup, deployment, and production configuration, along with steps to debug each one.
+
+-   Use puts page.html in acceptance tests to print the HTML that the test scenario is being subjected to for debugging test failures
+
+1. Google OAuth redirect_uri_mismatch
+-------------------------------------
+
+Symptoms:
+- Google returns an error saying “redirect_uri_mismatch”.
+- The login screen redirects back to Google but fails before authentication.
+
+How to debug:
+- Open the Google Cloud Console → APIs & Services → Credentials.
+- Edit your OAuth Client ID.
+- Confirm that BOTH of the following are listed exactly:
+      http://localhost:3000/auth/google_oauth2/callback
+      http://127.0.0.1:3000/auth/google_oauth2/callback
+- Make sure there are no trailing slashes or spaces.
+- Restart your Rails server so updated environment variables reload.
+- If in production (Heroku), add:
+      https://your-heroku-app-name.herokuapp.com/auth/google_oauth2/callback
+
+
+2. “Error 403: access_denied — app not verified”
+------------------------------------------------
+
+Symptoms:
+- The Google login popup appears but instantly errors.
+- Other team members cannot log in even though OAuth is configured.
+
+How to debug:
+- Go to Google Cloud Console → OAuth Consent Screen → Test Users.
+- Verify that every teammate’s email is listed.
+- Re-enter emails if necessary (Google is strict about exact matches).
+- Only listed test users can authenticate during development/testing mode.
+- If a team member has multiple Google accounts, confirm they are using the correct one.
+
+
+3. Rails cannot connect to PostgreSQL
+-------------------------------------
+
+Symptoms:
+- Commands like rails db:create or rails server fail.
+- Heroku logs show “FATAL: role 'postgres' does not exist” or similar.
+- Local development works inconsistently across terminals.
+
+How to debug:
+- Confirm PostgreSQL is running:
+      Ubuntu:  sudo service postgresql start
+      macOS:   brew services start postgresql
+- Make sure the following environment variables are set in the same terminal where Rails is run:
+      export PGUSER=postgres
+      export PGPASSWORD=your_password_here
+      export PGHOST=localhost
+- Verify the “postgres” user actually exists by running:
+      sudo -u postgres psql
+      \du
+- If the password is wrong, reset it:
+      ALTER USER postgres WITH PASSWORD 'newpassword';
+- Restart the Rails server after updating environment variables.
+
+
+4. Heroku deployment succeeds but app fails to start
+----------------------------------------------------
+
+Symptoms:
+- Heroku deployment succeeds but opening the app shows an Application Error.
+- Heroku logs show missing credentials, missing database, or boot errors.
+
+How to debug:
+- Run:
+      heroku logs --tail
+- Look for errors such as:
+      KeyError: ENV variable not set
+      ActiveRecord::NoDatabaseError
+      Missing encryption key
+- Check Heroku Config Vars for:
+      GOOGLE_CLIENT_ID
+      GOOGLE_CLIENT_SECRET
+      TOKEN_ENCRYPTOR_STRICT_BASE64_ENCODED_KEY
+      AWS_ACCESS_KEY_ID
+      AWS_SECRET_ACCESS_KEY
+- If the issue is related to migrations, run:
+      heroku run rails db:migrate
+- If seeds failed and are required, run:
+      heroku run rails db:seed
+
+
+5. Active Storage uploads fail in production
+--------------------------------------------
+
+Symptoms:
+- Uploading an image/video works locally but fails on Heroku.
+- You see errors like “Missing credentials” or “Access Denied”.
+- Uploaded files appear blank or disappear.
+
+How to debug:
+- Verify that production.rb contains:
+      config.active_storage.service = :amazon
+- Confirm your storage.yml amazon block matches your AWS bucket, region, and environment variables.
+- Ensure that the IAM user has correct S3 permissions:
+      AmazonS3FullAccess (or a restricted policy granting PutObject/GetObject)
+- Check Heroku Config Vars for:
+      AWS_ACCESS_KEY_ID
+      AWS_SECRET_ACCESS_KEY
+- Verify the bucket name and region are correct and exist in AWS.
+- Check Heroku logs for detailed error messages:
+      heroku logs --tail
+
+
+End of Debug Tips Section
+=========================
 
 📝 Notes
 --------
@@ -569,5 +850,7 @@ This completes the production deployment steps: generating the encryption key, d
 -   Never commit secrets like `GOOGLE_CLIENT_SECRET`, database passwords, or `.env` files
 
 -   For team development, share only template files `.env`
+
+
 
 * * * * *
