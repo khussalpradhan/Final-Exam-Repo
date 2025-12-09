@@ -1,5 +1,16 @@
 # README
 
+Useful links:
+===============================================
+- App link: [https://dearme-csce606-proj3-group4-b2d840378be5.herokuapp.com/
+](https://dearme-csce606-proj3-group4-b2d840378be5.herokuapp.com/)
+- Sprint 1 Documentation (involves burndown): [https://tamu.slack.com/docs/T03GDG6CE/F09SWQNJ8P2](https://tamu.slack.com/docs/T03GDG6CE/F09SWQNJ8P2)
+- Sprint 2 Documentation (involves burndown): [https://tamu.slack.com/docs/T03GDG6CE/F0A29DB8GTY](https://tamu.slack.com/docs/T03GDG6CE/F0A29DB8GTY)
+- Daily Standup Notes: [https://tamu.slack.com/docs/T03GDG6CE/F09S2FUM4TU](https://tamu.slack.com/docs/T03GDG6CE/F09S2FUM4TU)
+- [User Guide](docs/User_Guide.pdf)
+- [User Story (Backlog) List](docs/User_Stories.pdf)
+- Technical documentation: This README !
+
 Project 3 Group 4 - DearMe
 ===============================================
 
