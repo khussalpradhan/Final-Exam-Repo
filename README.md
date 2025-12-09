@@ -648,3 +648,118 @@ Debug Pointers
 -   For team development, share only template files `.env`
 
 * * * * *
+
+Debug Tips
+==========
+
+Below are several common issues that occur during setup, deployment, and production configuration, along with steps to debug each one.
+
+1. Google OAuth redirect_uri_mismatch
+-------------------------------------
+
+Symptoms:
+- Google returns an error saying “redirect_uri_mismatch”.
+- The login screen redirects back to Google but fails before authentication.
+
+How to debug:
+- Open the Google Cloud Console → APIs & Services → Credentials.
+- Edit your OAuth Client ID.
+- Confirm that BOTH of the following are listed exactly:
+      http://localhost:3000/auth/google_oauth2/callback
+      http://127.0.0.1:3000/auth/google_oauth2/callback
+- Make sure there are no trailing slashes or spaces.
+- Restart your Rails server so updated environment variables reload.
+- If in production (Heroku), add:
+      https://your-heroku-app-name.herokuapp.com/auth/google_oauth2/callback
+
+
+2. “Error 403: access_denied — app not verified”
+------------------------------------------------
+
+Symptoms:
+- The Google login popup appears but instantly errors.
+- Other team members cannot log in even though OAuth is configured.
+
+How to debug:
+- Go to Google Cloud Console → OAuth Consent Screen → Test Users.
+- Verify that every teammate’s email is listed.
+- Re-enter emails if necessary (Google is strict about exact matches).
+- Only listed test users can authenticate during development/testing mode.
+- If a team member has multiple Google accounts, confirm they are using the correct one.
+
+
+3. Rails cannot connect to PostgreSQL
+-------------------------------------
+
+Symptoms:
+- Commands like rails db:create or rails server fail.
+- Heroku logs show “FATAL: role 'postgres' does not exist” or similar.
+- Local development works inconsistently across terminals.
+
+How to debug:
+- Confirm PostgreSQL is running:
+      Ubuntu:  sudo service postgresql start
+      macOS:   brew services start postgresql
+- Make sure the following environment variables are set in the same terminal where Rails is run:
+      export PGUSER=postgres
+      export PGPASSWORD=your_password_here
+      export PGHOST=localhost
+- Verify the “postgres” user actually exists by running:
+      sudo -u postgres psql
+      \du
+- If the password is wrong, reset it:
+      ALTER USER postgres WITH PASSWORD 'newpassword';
+- Restart the Rails server after updating environment variables.
+
+
+4. Heroku deployment succeeds but app fails to start
+----------------------------------------------------
+
+Symptoms:
+- Heroku deployment succeeds but opening the app shows an Application Error.
+- Heroku logs show missing credentials, missing database, or boot errors.
+
+How to debug:
+- Run:
+      heroku logs --tail
+- Look for errors such as:
+      KeyError: ENV variable not set
+      ActiveRecord::NoDatabaseError
+      Missing encryption key
+- Check Heroku Config Vars for:
+      GOOGLE_CLIENT_ID
+      GOOGLE_CLIENT_SECRET
+      TOKEN_ENCRYPTOR_STRICT_BASE64_ENCODED_KEY
+      AWS_ACCESS_KEY_ID
+      AWS_SECRET_ACCESS_KEY
+- If the issue is related to migrations, run:
+      heroku run rails db:migrate
+- If seeds failed and are required, run:
+      heroku run rails db:seed
+
+
+5. Active Storage uploads fail in production
+--------------------------------------------
+
+Symptoms:
+- Uploading an image/video works locally but fails on Heroku.
+- You see errors like “Missing credentials” or “Access Denied”.
+- Uploaded files appear blank or disappear.
+
+How to debug:
+- Verify that production.rb contains:
+      config.active_storage.service = :amazon
+- Confirm your storage.yml amazon block matches your AWS bucket, region, and environment variables.
+- Ensure that the IAM user has correct S3 permissions:
+      AmazonS3FullAccess (or a restricted policy granting PutObject/GetObject)
+- Check Heroku Config Vars for:
+      AWS_ACCESS_KEY_ID
+      AWS_SECRET_ACCESS_KEY
+- Verify the bucket name and region are correct and exist in AWS.
+- Check Heroku logs for detailed error messages:
+      heroku logs --tail
+
+
+End of Debug Tips Section
+=========================
+
