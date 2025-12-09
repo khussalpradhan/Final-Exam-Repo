@@ -733,6 +733,8 @@ Debug Pointers
 
 Below are several common issues that occur during setup, deployment, and production configuration, along with steps to debug each one.
 
+-   Use puts page.html in acceptance tests to print the HTML that the test scenario is being subjected to for debugging test failures
+
 1. Google OAuth redirect_uri_mismatch
 -------------------------------------
 
@@ -849,6 +851,6 @@ End of Debug Tips Section
 
 -   For team development, share only template files `.env`
 
--   Use puts page.html in acceptance tests to print the HTML that the test scenario is being subjected to for debugging test failures
+
 
 * * * * *
