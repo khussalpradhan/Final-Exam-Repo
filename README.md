@@ -561,6 +561,83 @@ Configuring AWS S3 for Production File Storage
 
 
 This completes the production deployment steps: generating the encryption key, deploying to Heroku, configuring AWS S3, and verifying the application in a production environment.
+
+
+Database Diagram
+==============================================
+![Database Diagram](docs/diagrams/database_diagram.png)
+
+System Diagram
+==============================================
+![System Diagram](docs/diagrams/system_diagram.png)
+
+Architecture Decision Records (ADRs)
+===============================================
+
+## ADR 1 - Integrating Google OAuth 2.0 for user authentication
+
+### Context
+
+For user sign in functionality, we needed authentication that
+was secure and easy to implement.
+
+### Decision
+
+We used Google OAuth 2.0 via omniauth rails gem for user authentication
+
+### Consequences
+
+- Advantage: Secure authentication
+- Advantage: Easy to integrate with a rails app
+- Downside: Only users having a google account could use the app
+
+## ADR 2 - Integrating AWS for file storage
+
+### Context
+
+For attaching media files to a post, we needed the capability
+to store files provided to our rails app.
+
+### Decision
+
+We used Rails ActiveStorage (interfaces smoothly with various cloud providers
+like AWS S3) to handle files in our rails app
+
+### Consequences
+
+- Advantage: Standard rails feature, hence is well documented and easy to use.
+- Advantage: Can seamlessly switch cloud provider just by changing configuration
+without change in code
+
+## ADR 3 - Generation of feed share token
+
+### Context
+
+For user feed share functionality, we needed to generate a link
+that was unique to a user and cannot be determined unless the
+user himself provides it to someone.
+
+### Decision
+
+We used an end point with a token that was generated using the user's
+unique id and a time which indicated when the token would expire.
+
+This token was generated using Rails ActiveSupport::MessageEncryptor
+along with a secret key specific to our app which made the tokens
+private (and not easily decipherable unless someone gains access to
+our app's private key)
+
+### Consequences
+
+- Advantage: Secure feed sharing
+- Advantage: Each token was unique per user and expired after a fixed time so
+that a new one gets generated periodically (helpful in case the old token gets compromised due to some unforeseen reason)
+
+Debug Pointers
+===============================================
+
+- Use puts page.html in acceptance tests to print the HTML that the test scenario is being subjected to for debugging test failures
+
 * * * * *
 
 📝 Notes
