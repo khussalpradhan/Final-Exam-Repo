@@ -633,6 +633,90 @@ our app's private key)
 - Advantage: Each token was unique per user and expired after a fixed time so
 that a new one gets generated periodically (helpful in case the old token gets compromised due to some unforeseen reason)
 
+Postmortem
+==============================================
+
+## Issue 1: Heroku deployment failures
+
+**Date:** 12-04-2025
+**Status:** Resolved
+**Affected Areas:** Buttons that require user confirmation before action
+
+### Summary
+
+When our Rails 8 app was deployed to Heroku, we encountered
+failures such as `solid_cable` table not defined (similar
+errors for `solid_queue` and `cache`)
+
+### Impact
+
+We weren't abe to deploy our app and observe its behaviour in
+production environments
+
+### Root Cause
+
+The rails version 8 assumes that the developer has configured:
+
+- Cable (Websocket support)
+- Cache
+- Solid Queue (database based backend for ActiveJob)
+
+### Resolution
+
+We hadn't configured them and we don't even use them, so configuration
+settings related to these three things had to be disabled/commented away
+(See https://community.render.com/t/the-cable-database-is-not-configured-for-the-production-environment/26726)
+
+## Issue 2: Javascript popups didn't work with data[:confirm]
+
+**Date:** 11-25-2025
+**Status:** Resolved
+**Affected Areas:** Buttons that require user confirmation before action
+
+### Summary
+
+Dangerous buttons such as Delete (or logout) which should ask
+for user confirmation before action did not lead to the usual
+confimration popup (allowed Yes/Cancel choice) when the standard code
+such as follows was used:
+
+```
+<%= button_to 'Logout',
+              logout_path,
+              method: :delete,
+              data: {
+                confirm: 'Are you sure you want to delete this item?'
+              },
+              class: 'btn btn-danger' %>
+```
+
+### Impact
+
+No confirmation popups before performing dangerous actions which
+is unexpected/startling for users using the web app. (Generally
+we have become used to being asked for confirmation before performing
+dangerous actions and absence of that feels odd)
+
+### Root Cause
+
+On rails 7+, `data[:confirm]` does not work. (See https://github.com/heartcombo/devise/issues/5448)
+
+### Resolution
+
+Use turbo confirm instead as follows:
+
+```
+<%= button_to "Log out",
+              logout_path,
+              method: :delete,
+              class: "btn btn-danger",
+              form: {
+                data: {
+                  turbo_confirm: "Are you sure you want to log out?"
+                }
+              } %>
+```
+
 Debug Pointers
 ===============================================
 
