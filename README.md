@@ -636,22 +636,6 @@ that a new one gets generated periodically (helpful in case the old token gets c
 Debug Pointers
 ===============================================
 
-- Use puts page.html in acceptance tests to print the HTML that the test scenario is being subjected to for debugging test failures
-
-* * * * *
-
-📝 Notes
---------
-
--   Never commit secrets like `GOOGLE_CLIENT_SECRET`, database passwords, or `.env` files
-
--   For team development, share only template files `.env`
-
-* * * * *
-
-Debug Tips
-==========
-
 Below are several common issues that occur during setup, deployment, and production configuration, along with steps to debug each one.
 
 1. Google OAuth redirect_uri_mismatch
@@ -763,3 +747,13 @@ How to debug:
 End of Debug Tips Section
 =========================
 
+📝 Notes
+--------
+
+-   Never commit secrets like `GOOGLE_CLIENT_SECRET`, database passwords, or `.env` files
+
+-   For team development, share only template files `.env`
+
+-   Use puts page.html in acceptance tests to print the HTML that the test scenario is being subjected to for debugging test failures
+
+* * * * *
