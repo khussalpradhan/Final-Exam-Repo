@@ -520,22 +520,24 @@ These steps assume you have a working local environment and can run the applicat
 
 3. Log in to Heroku from your local machine:
 
-    heroku login
+    `heroku login`
 
 4. Set the Heroku git remote (from inside your project folder):
 
-    heroku git:remote -a your-heroku-app-name
+    `heroku git:remote -a your-heroku-app-name`
 
 5. Ensure the project contains a Procfile in the top-level directory with the following:
 
+    ```
     release: bundle exec rails db:migrate && bundle exec rails db:seed
     web: bundle exec rails server -p $PORT
+    ```
 
    Note: The release command should only run idempotent seeds.
 
 6. Deploy the application:
 
-    git push heroku main
+    `git push heroku main`
 
    Heroku will build the application, run any release-phase commands, and start the web dyno.
 
@@ -548,6 +550,8 @@ These steps assume you have a working local environment and can run the applicat
 
 Configuring AWS S3 for Production File Storage
 ==============================================
+
+0. Create a new or login in to your existing amazon AWS account.
 
 1. Create an S3 bucket:
 
@@ -565,38 +569,43 @@ Configuring AWS S3 for Production File Storage
    - After creation, open the user, go to Security Credentials, and generate an access key.
    - Save the Access Key ID and Secret Access Key.
 
-3. Add these credentials to the Heroku Config Vars:
-
-   AWS_ACCESS_KEY_ID
-   AWS_SECRET_ACCESS_KEY
+3. Add these credentials to the Heroku Config Vars under the names
+   `AWS_ACCESS_KEY_ID` (Access Key Id) and `AWS_SECRET_ACCESS_KEY`
+   (Secret Access Key)
 
 4. Configure Rails to use S3 in production:
 
-   In config/environments/production.rb:
-
-       config.active_storage.service = :amazon
+   In config/environments/production.rb: ensure the following is
+   set `config.active_storage.service = :amazon`
 
    In config/storage.yml ensure the amazon service looks like this:
 
+      ```
        amazon:
          service: S3
          access_key_id: <%= ENV["AWS_ACCESS_KEY_ID"] %>
          secret_access_key: <%= ENV["AWS_SECRET_ACCESS_KEY"] %>
          region: your-region-here
          bucket: your-bucket-name-here
+      ```
+5. Since you've made some changes to the repository for the sake of this setup,
+   `git add` them, `git commit` them and ensure they exist in `main`
+   (typically via merging `main` branch with the other branch where you
+    must have made changes for the sake of AWS setup, if not directly in
+    `main`).
 
-5. Deploy updated configuration:
+6. Deploy updated configuration:
 
-    git push heroku main
+    `git push heroku main`
 
-6. Verify uploads:
+7. Verify uploads:
 
    - Log in to the production application.
-   - Upload an image or video.
+   - Upload an image or video (i.e. attach one to a Post).
    - Confirm that the upload succeeds and appears in your AWS S3 bucket.
 
 
-This completes the production deployment steps: generating the encryption key, deploying to Heroku, configuring AWS S3, and verifying the application in a production environment.
+This completes the production deployment steps: deploying to Heroku, configuring AWS S3, and verifying the application in a production environment.
 
 
 Database Diagram
