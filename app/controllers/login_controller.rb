@@ -5,6 +5,7 @@ class LoginController < ApplicationController
 
   # GET /login
   def new
+    @posts_count = Post.count
   end
 
   # GET /auth/:provider/callback

@@ -10,6 +10,20 @@ RSpec.describe "Authentication flow", type: :request do
     )
   end
 
+  describe "accessing the login page" do
+    before do
+      # Create some posts to count
+      User.create!(email: "creator@example.com", first_name: "C", last_name: "1").posts.create!(title: "Mem 1")
+      User.create!(email: "creator2@example.com", first_name: "C", last_name: "2").posts.create!(title: "Mem 2")
+    end
+
+    it "displays the count of memories preserved" do
+      get login_path
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Memories Preserved: 2")
+    end
+  end
+
   describe "accessing the dashboard" do
     context "when not signed in" do
       it "redirects to the login page with a flash message" do
