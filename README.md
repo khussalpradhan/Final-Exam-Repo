@@ -495,6 +495,21 @@ These steps assume you have a working local environment and can run the applicat
    - Add the Heroku Postgres add-on using the Essential-0 plan or higher.
 
 2. Add the required configuration variables in Heroku → Settings → Config Vars:
+
+   Except, `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, the process
+   of obtaining the other configuration variable values has been described in
+   local environment setup. (You can use same values as development for
+   production or generate new ones, though the latter is recommended for
+   serious apps)
+
+   `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+   `TOKEN_ENCRYPTOR_STRICT_BASE64_ENCODED_KEY` correspond to variables
+   with same name in your local `.env` file.
+
+   The process of obtaining values for `AWS_ACCESS_KEY_ID` and
+   `AWS_ACCESS_KEY_ID` has been described in the subsequent section
+   [AWS setup steps](#configuring-aws-s3-for-production-file-storage)
+
    ```
    GOOGLE_CLIENT_ID
    GOOGLE_CLIENT_SECRET
