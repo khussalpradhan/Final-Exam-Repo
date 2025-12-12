@@ -318,6 +318,54 @@ Save the file.
 
 * * * * *
 
+Token Encryption Key Setup
+-----------------------------
+The application uses a symmetric encryption key to encode and decode sharing tokens.
+This key must be generated locally and stored in the
+`TOKEN_ENCRYPTOR_STRICT_BASE64_ENCODED_KEY` as an environment
+variable, i.e. in your `.env` file.
+
+Follow these steps to generate it:
+
+1. Open a Rails console:
+
+    `bin/rails console`
+
+2. Get the required key length:
+
+    `len = ActiveSupport::MessageEncryptor.key_len`
+
+3. Generate a random salt:
+
+    `salt = SecureRandom.random_bytes(len)`
+
+4. Decide a secret to use for key generation (this should
+   be something private like a passowrd !):
+
+    `secret = "your-very-own-secret"`
+
+5. Generate the binary encryption key:
+
+    `key = ActiveSupport::KeyGenerator.new(secret).generate_key(salt, len)`
+
+6. Base64-encode the key so it is safe to store:
+
+    `encoded = Base64.strict_encode64(key)`
+
+7. Copy the `encoded` string and add the following line to your `.env` file
+
+    `TOKEN_ENCRYPTOR_STRICT_BASE64_ENCODED_KEY=<value from step 6 without enclosing double quotes>`
+
+   For example, if the encoded prints "abc=", write `TOKEN_ENCRYPTOR_STRICT_BASE64_ENCODED_KEY=abc=` in your `.env` file
+
+8. Optional: Verify the encoded key decodes correctly:
+
+    `decoded = Base64.strict_decode64(encoded)`
+    `key == decoded   # should return true`
+
+
+* * * * *
+
 🛠 Database Setup
 -----------------
 
@@ -336,6 +384,7 @@ Or use:
 `bin/rails db:prepare`
 
 This will create and migrate the database in one step.
+
 
 * * * * *
 
@@ -429,49 +478,6 @@ Common things to check:
 
 -   If using `.env`, ensure your environment is actually loading it
 
-* * * * *
-
-Production Token Encryption Key (for Sharing)
-============================================
-
-In production, the application uses a symmetric encryption key to encode and decode sharing tokens. 
-This key must be generated locally and stored in the TOKEN_ENCRYPTOR_STRICT_BASE64_ENCODED_KEY environment variable on Heroku.
-
-Follow these steps to generate it:
-
-1. Open a Rails console:
-
-    bin/rails console
-
-2. Get the required key length:
-
-    len = ActiveSupport::MessageEncryptor.key_len
-
-3. Generate a random salt:
-
-    salt = SecureRandom.random_bytes(len)
-
-4. Load your Google client secret (must already be in your environment):
-
-    secret = ENV["GOOGLE_CLIENT_SECRET"]
-
-5. Generate the binary encryption key:
-
-    key = ActiveSupport::KeyGenerator.new(secret).generate_key(salt, len)
-
-6. Base64-encode the key so it is safe to store:
-
-    encoded = Base64.strict_encode64(key)
-
-7. Copy the encoded string and add it to your Heroku Config Vars:
-
-    TOKEN_ENCRYPTOR_STRICT_BASE64_ENCODED_KEY = <value from step 6>
-
-8. Optional: Verify the encoded key decodes correctly:
-
-    decoded = Base64.strict_decode64(encoded)
-    key == decoded   # should return true
-
 
 Deploying the Application to Heroku
 ===================================
@@ -486,12 +492,13 @@ These steps assume you have a working local environment and can run the applicat
    - Add the Heroku Postgres add-on using the Essential-0 plan or higher.
 
 2. Add the required configuration variables in Heroku → Settings → Config Vars:
-
+   ```
    GOOGLE_CLIENT_ID
    GOOGLE_CLIENT_SECRET
    TOKEN_ENCRYPTOR_STRICT_BASE64_ENCODED_KEY
    AWS_ACCESS_KEY_ID
    AWS_SECRET_ACCESS_KEY
+   ```
 
 3. Log in to Heroku from your local machine:
 
