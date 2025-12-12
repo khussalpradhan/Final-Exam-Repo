@@ -418,6 +418,9 @@ Flow:
 
 The tests shall be executed using the below commands:
 
+### To Prepare the Test database (e.g. first time, or after new migration)
+`bundle exec rails db:test:prepare`
+
 ### RSpec
 
 `bundle exec rspec`
